@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>For 小晶 · Merry Christmas 🌸</title><script>window.__DEFAULT_THEME__="pink";</script>
+  <title>For 小晶 · Merry Christmas 🎄</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,7 +17,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #050208;
+      background: #020806;
       font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "STSong", Georgia, serif;
       color: #fff5fa;
     }
@@ -552,11 +552,13 @@
     }
 
     @media (max-width: 640px) {
-      .stamp-card { top: max(12px, env(safe-area-inset-top)); left: 12px; width: 196px; padding: 10px 13px; }
+      .stamp-card { top: max(12px, env(safe-area-inset-top)); left: 12px; width: 214px; padding: 10px 14px; }
+      .luxury-sub { font-size: 0.94rem; white-space: nowrap; }
       .gift-badge { top: max(14px, env(safe-area-inset-top)); right: 12px; font-size: 0.72rem; padding: 5px 10px; }
       .controls { bottom: max(14px, env(safe-area-inset-bottom)); border-radius: 20px; padding: 6px 8px; gap: 4px; }
+      .restore-btn { bottom: max(18px, env(safe-area-inset-bottom)); right: 16px; }
       .divider { display: none; }
-      .btn { font-size: 0.72rem; padding: 5px 8px; }
+      .btn { font-size: 0.74rem; padding: 5px 9px; }
       .cute-to { font-size: 13.5px; }
       .cute-note {
         font-size: 12.5px;
@@ -578,8 +580,8 @@
 <body>
   <canvas id="scene"></canvas>
 
-  <!-- 左上角：款式 5 · 圣诞邮票纪念卡 -->
-  <header class="stamp-card" id="masthead">
+  <!-- 左上角：款式 5 · 圣诞邮票纪念卡（默认纯净模式隐藏，点右下角“显示按钮”出现） -->
+  <header class="stamp-card hidden-ui" id="masthead">
     <svg class="stamp-bg-svg" viewBox="0 0 232 104" preserveAspectRatio="none" fill="none">
       <defs>
         <linearGradient id="stampBgGrad" x1="0" y1="0" x2="232" y2="104" gradientUnits="userSpaceOnUse">
@@ -632,25 +634,24 @@
     </div>
   </header>
 
-  <div class="gift-badge" id="giftBadge">✦ 心愿牌 0 / 6</div>
+  <div class="gift-badge hidden-ui" id="giftBadge">✦ 心愿牌 0 / 6</div>
 
-  <div class="controls-wrap" id="controlsWrap">
+  <div class="controls-wrap hidden-ui" id="controlsWrap">
     <div class="controls">
-      <button class="btn theme-btn active" data-theme="pink" type="button">🌸 樱花粉</button>
-      <button class="btn theme-btn" data-theme="blue" type="button">❄️ 冰雪蓝</button>
-      <button class="btn theme-btn" data-theme="classic" type="button">🎄 经典绿</button>
+      <button class="btn theme-btn" data-theme="pink" type="button">樱花</button>
+      <button class="btn theme-btn active" data-theme="classic" type="button">经典</button>
       <span class="divider"></span>
       <button class="btn" id="zoomInBtn" type="button">＋ 放大</button>
       <button class="btn" id="zoomOutBtn" type="button">－ 缩小</button>
       <span class="divider"></span>
       <button class="btn" id="wishBtn" type="button">✦ 许愿星</button>
-      <button class="btn" id="petalBtn" type="button">❀ 漫天樱雪</button>
-      <button class="btn" id="musicBtn" type="button">♪ 八音盒</button>
+      <button class="btn" id="petalBtn" type="button">❄️ 漫天飞雪</button>
+      <button class="btn active" id="musicBtn" type="button">♫ 播放中</button>
       <button class="btn" id="cleanBtn" type="button">✧ 纯净欣赏</button>
     </div>
   </div>
 
-  <button class="restore-btn" id="restoreBtn" type="button">✦ 显示按钮</button>
+  <button class="restore-btn visible" id="restoreBtn" type="button">✦ 显示按钮</button>
 
   <div class="gift-modal" id="giftModal">
     <div id="modalCardMount" style="display:flex;align-items:center;justify-content:center;width:100%;"></div>
@@ -782,7 +783,7 @@
       };
 
       const urlTheme = new URLSearchParams(window.location.search).get('theme');
-      let themeKey = (urlTheme && THEMES[urlTheme]) ? urlTheme : (window.__DEFAULT_THEME__ && THEMES[window.__DEFAULT_THEME__] ? window.__DEFAULT_THEME__ : 'pink');
+      let themeKey = (urlTheme && THEMES[urlTheme]) ? urlTheme : (window.__DEFAULT_THEME__ && THEMES[window.__DEFAULT_THEME__] ? window.__DEFAULT_THEME__ : 'classic');
       let theme = THEMES[themeKey];
 
       function applyThemeUI() {
@@ -1329,32 +1330,39 @@
       }
 
       function updateProgressUI() {
-        const count = giftItems.filter(it => it.box.state !== 'wrapped').length;
+        const count = giftItems.filter(it => it.charm.state === 'flying' || it.charm.state === 'hung').length;
         giftBadge.textContent = `✦ 心愿牌 ${count} / ${GIFT_SLOTS.length}`;
       }
       function launchCardToTree(id) {
         const item = giftItems.find(x => x.box.id === id);
         if (!item || item.charm.state !== 'hidden') return;
+        item.box.state = 'dissolving'; item.box.dissolve = 0;
         item.charm.state = 'flying';
+        updateProgressUI();
         const startP = project(item.box.x, FLOOR_Y - 12, item.box.z);
+        spawnSparkler(startP.sx, startP.sy - 6, 36, true);
         cardFlights.push({ id, t: 0, sx: startP.sx, sy: startP.sy, cx: W * 0.5 + (startP.sx < W * 0.5 ? -120 : 120), cy: (startP.sy + H * 0.35) * 0.5, trail: [] });
       }
       function flushPendingFlight() {
         if (pendingFlyGiftId !== -1) { const id = pendingFlyGiftId; pendingFlyGiftId = -1; launchCardToTree(id); }
       }
+      let modalOpenedAt = 0;
       function openGiftBox(id) {
         const item = giftItems.find(x => x.box.id === id);
         if (!item || item.box.state !== 'wrapped') return;
         const seq = BLESSING_SEQ[Math.min(nextBlessingIdx, BLESSING_SEQ.length - 1)];
         nextBlessingIdx++;
         item.charm.label = seq.label; item.charm.tag = seq.tag; item.charm.msg = seq.msg; item.charm.cardStyle = seq.cardStyle;
-        item.box.state = 'dissolving'; item.box.dissolve = 0; pendingFlyGiftId = id;
-        spawnSparkler(item.box.hit.sx, item.box.hit.sy - 6, 44, true); playWishChime();
-        updateProgressUI(); showBlessingModal(item, false);
+        item.box.state = 'opened';
+        pendingFlyGiftId = id;
+        modalOpenedAt = performance.now();
+        spawnSparkler(item.box.hit.sx, item.box.hit.sy - 6, 36, true); playWishChime();
+        showBlessingModal(item, false);
       }
       function reopenWishCharm(id) {
         const item = giftItems.find(x => x.charm.id === id);
         if (!item || item.charm.state !== 'hung') return;
+        modalOpenedAt = performance.now();
         spawnSparkler(item.charm.hit.sx, item.charm.hit.sy, 24, false); playSparkleNote();
         showBlessingModal(item, true);
       }
@@ -1769,7 +1777,9 @@
         giftModal.classList.add('open');
       }
       function closeModalAndHang() { clearModalTypeTimers(); giftModal.classList.remove('open'); flushPendingFlight(); }
-      giftModal.addEventListener('click', e => { if (e.target === giftModal) closeModalAndHang(); });
+      giftModal.addEventListener('click', e => {
+        if (e.target === giftModal && performance.now() - modalOpenedAt > 420) closeModalAndHang();
+      });
 
       function drawCrystalTopper(t) {
         const p = project(0, TOP_Y - 12, 0);
@@ -2043,21 +2053,32 @@
         }
       }
 
-      canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
-      window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
-      window.addEventListener('mouseup', e => onUp(e.clientX, e.clientY));
+      let lastTouchTime = 0;
+      canvas.addEventListener('mousedown', e => { if (performance.now() - lastTouchTime < 550) return; onDown(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', e => { if (performance.now() - lastTouchTime < 550) return; onMove(e.clientX, e.clientY); });
+      window.addEventListener('mouseup', e => { if (performance.now() - lastTouchTime < 550) return; onUp(e.clientX, e.clientY); });
       canvas.addEventListener('wheel', e => { e.preventDefault(); setTargetZoom(targetZoom - e.deltaY * 0.0009); }, { passive: false });
 
       canvas.addEventListener('touchstart', e => {
+        lastTouchTime = performance.now();
         if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY);
         else if (e.touches.length === 2) { isDragging = false; pinchDist0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); pinchZoom0 = targetZoom; }
       }, { passive: true });
       canvas.addEventListener('touchmove', e => {
+        lastTouchTime = performance.now();
         e.preventDefault();
         if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
         else if (e.touches.length === 2 && pinchDist0 > 0) { const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); setTargetZoom(pinchZoom0 * (dist / pinchDist0)); }
       }, { passive: false });
-      canvas.addEventListener('touchend', e => { if (e.touches.length < 2) pinchDist0 = 0; const tch = e.changedTouches[0]; if (tch && isDragging) onUp(tch.clientX, tch.clientY); });
+      canvas.addEventListener('touchend', e => {
+        lastTouchTime = performance.now();
+        if (e.touches.length < 2) pinchDist0 = 0;
+        const tch = e.changedTouches[0];
+        if (tch && isDragging) {
+          if (!dragMoved) e.preventDefault();
+          onUp(tch.clientX, tch.clientY);
+        }
+      }, { passive: false });
 
       document.querySelectorAll('.theme-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2077,7 +2098,7 @@
       document.getElementById('cleanBtn').addEventListener('click', () => { masthead.classList.add('hidden-ui'); giftBadge.classList.add('hidden-ui'); controlsWrap.classList.add('hidden-ui'); restoreBtn.classList.add('visible'); });
       restoreBtn.addEventListener('click', () => { masthead.classList.remove('hidden-ui'); giftBadge.classList.remove('hidden-ui'); controlsWrap.classList.remove('hidden-ui'); restoreBtn.classList.remove('visible'); });
 
-      let audioCtx = null, isPlaying = false, musicTimer = null, step = 0;
+      let audioCtx = null, isPlaying = true, musicTimer = null, step = 0, userPausedMusic = false;
       const MELODY = [
         [392.00, 1], [523.25, 1], [523.25, 0.5], [587.33, 0.5], [523.25, 0.5], [493.88, 0.5],
         [440.00, 1], [440.00, 1], [440.00, 1],
@@ -2087,9 +2108,9 @@
         [523.25, 1], [440.00, 1], [392.00, 0.5], [392.00, 0.5],
         [440.00, 1], [587.33, 1], [493.88, 1], [523.25, 2.0]
       ];
-      function ensureAudio() { if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; audioCtx = new AC(); } if (audioCtx.state === 'suspended') audioCtx.resume(); return audioCtx; }
+      function ensureAudio() { if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; audioCtx = new AC(); } if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); return audioCtx; }
       function playNote(freq, dur = 1.35, vol = 0.068) {
-        const ac = ensureAudio(); if (!ac) return;
+        const ac = ensureAudio(); if (!ac || ac.state !== 'running') return;
         const now = ac.currentTime, o1 = ac.createOscillator(), o2 = ac.createOscillator(), g1 = ac.createGain(), g2 = ac.createGain();
         o1.type = 'sine'; o1.frequency.setValueAtTime(freq, now); o2.type = 'triangle'; o2.frequency.setValueAtTime(freq * 2, now);
         g1.gain.setValueAtTime(0.0001, now); g1.gain.exponentialRampToValueAtTime(vol, now + 0.015); g1.gain.exponentialRampToValueAtTime(0.0001, now + dur);
@@ -2098,12 +2119,51 @@
         o1.start(now); o2.start(now); o1.stop(now + dur + 0.05); o2.stop(now + dur + 0.05);
       }
       function playSparkleNote() { if (!audioCtx || audioCtx.state !== 'running') return; const ns = [1046.5, 1174.66, 1318.51, 1567.98]; playNote(ns[Math.floor(Math.random() * ns.length)], 0.65, 0.036); }
-      function playWishChime() { const ac = ensureAudio(); if (!ac) return; [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => setTimeout(() => playNote(f, 1.3, 0.055), idx * 70)); }
-      function tickMusic() { if (!isPlaying) return; const [f, b] = MELODY[step % MELODY.length]; playNote(f, 1.3, 0.065); if (step % 3 === 0) playNote(f * 0.5, 1.65, 0.024); step = (step + 1) % MELODY.length; musicTimer = setTimeout(tickMusic, b * 430); }
+      function playWishChime() { const ac = ensureAudio(); if (!ac || ac.state !== 'running') return; [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => setTimeout(() => playNote(f, 1.3, 0.055), idx * 70)); }
+      function tickMusic() {
+        if (!isPlaying) return;
+        clearTimeout(musicTimer);
+        if (!audioCtx || audioCtx.state !== 'running') {
+          musicTimer = setTimeout(tickMusic, 300);
+          return;
+        }
+        const [f, b] = MELODY[step % MELODY.length];
+        playNote(f, 1.3, 0.065);
+        if (step % 3 === 0) playNote(f * 0.5, 1.65, 0.024);
+        step = (step + 1) % MELODY.length;
+        musicTimer = setTimeout(tickMusic, b * 430);
+      }
 
       const musicBtn = document.getElementById('musicBtn');
+      function tryAutoStartMusic() {
+        if (userPausedMusic || !isPlaying) return;
+        const ac = ensureAudio();
+        if (!ac) return;
+        if (ac.state === 'suspended') {
+          ac.resume().then(() => { if (isPlaying && !userPausedMusic) tickMusic(); }).catch(() => {});
+        } else {
+          tickMusic();
+        }
+      }
+      // 打开页面立即尝试自动播放 + 微信 WeixinJSBridgeReady 自动解锁 + 手机浏览器首次触碰兜底解锁
+      tryAutoStartMusic();
+      document.addEventListener('WeixinJSBridgeReady', tryAutoStartMusic, false);
+      const unlockOnce = () => {
+        if (!userPausedMusic && isPlaying) tryAutoStartMusic();
+        if (audioCtx && audioCtx.state === 'running') {
+          window.removeEventListener('touchstart', unlockOnce, true);
+          window.removeEventListener('pointerdown', unlockOnce, true);
+          window.removeEventListener('click', unlockOnce, true);
+        }
+      };
+      window.addEventListener('touchstart', unlockOnce, true);
+      window.addEventListener('pointerdown', unlockOnce, true);
+      window.addEventListener('click', unlockOnce, true);
+
       musicBtn.addEventListener('click', () => {
-        ensureAudio(); isPlaying = !isPlaying;
+        ensureAudio();
+        isPlaying = !isPlaying;
+        userPausedMusic = !isPlaying;
         if (isPlaying) { musicBtn.classList.add('active'); musicBtn.textContent = '♫ 播放中'; tickMusic(); }
         else { musicBtn.classList.remove('active'); musicBtn.textContent = '♪ 八音盒'; clearTimeout(musicTimer); }
       });
