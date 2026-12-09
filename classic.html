@@ -580,8 +580,8 @@
 <body>
   <canvas id="scene"></canvas>
 
-  <!-- 左上角：款式 5 · 圣诞邮票纪念卡（默认纯净模式隐藏，点右下角“显示按钮”出现） -->
-  <header class="stamp-card hidden-ui" id="masthead">
+  <!-- 左上角：款式 5 · 圣诞邮票纪念卡（纯净模式下也始终保留显示） -->
+  <header class="stamp-card" id="masthead">
     <svg class="stamp-bg-svg" viewBox="0 0 232 104" preserveAspectRatio="none" fill="none">
       <defs>
         <linearGradient id="stampBgGrad" x1="0" y1="0" x2="232" y2="104" gradientUnits="userSpaceOnUse">
@@ -2094,9 +2094,9 @@
       document.getElementById('wishBtn').addEventListener('click', launchWishStar);
       petalBtn.addEventListener('click', triggerSakuraBlizzard);
 
-      const masthead = document.getElementById('masthead'), controlsWrap = document.getElementById('controlsWrap'), restoreBtn = document.getElementById('restoreBtn');
-      document.getElementById('cleanBtn').addEventListener('click', () => { masthead.classList.add('hidden-ui'); giftBadge.classList.add('hidden-ui'); controlsWrap.classList.add('hidden-ui'); restoreBtn.classList.add('visible'); });
-      restoreBtn.addEventListener('click', () => { masthead.classList.remove('hidden-ui'); giftBadge.classList.remove('hidden-ui'); controlsWrap.classList.remove('hidden-ui'); restoreBtn.classList.remove('visible'); });
+      const controlsWrap = document.getElementById('controlsWrap'), restoreBtn = document.getElementById('restoreBtn');
+      document.getElementById('cleanBtn').addEventListener('click', () => { giftBadge.classList.add('hidden-ui'); controlsWrap.classList.add('hidden-ui'); restoreBtn.classList.add('visible'); });
+      restoreBtn.addEventListener('click', () => { giftBadge.classList.remove('hidden-ui'); controlsWrap.classList.remove('hidden-ui'); restoreBtn.classList.remove('visible'); });
 
       let audioCtx = null, isPlaying = true, musicTimer = null, step = 0, userPausedMusic = false;
       const MELODY = [
